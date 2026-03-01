@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Al Mnabr | Bidding & Contracts</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+                    },
+                    colors: {
+                        iosLightBg: '#F2F2F7',
+                        iosDarkBg: '#000000',
+                        iosLightCard: '#FFFFFF',
+                        iosDarkCard: '#1C1C1E',
+                        iosBlue: '#007AFF',
+                        iosBlueDark: '#0A84FF',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* iOS Smooth Scrolling & Scrollbar */
+        body { 
+            -webkit-font-smoothing: antialiased; 
+            transition: background-color 0.3s ease, color 0.3s ease; 
+        }
+        .table-container::-webkit-scrollbar { height: 6px; width: 6px; }
+        .table-container::-webkit-scrollbar-track { background: transparent; }
+        .table-container::-webkit-scrollbar-thumb { background: rgba(142, 142, 147, 0.5); border-radius: 10px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: rgba(142, 142, 147, 0.8); }
+        
+        /* iOS Glass Effect */
+        .ios-glass {
+            background-color: rgba(255, 255, 255, 0.75);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+        }
+        .dark .ios-glass {
+            background-color: rgba(28, 28, 30, 0.75);
+        }
+
+        /* Modals animations */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-animate { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+    </style>
+</head>
+<body class="bg-iosLightBg text-gray-900 dark:bg-iosDarkBg dark:text-gray-100 min-h-screen flex flex-col font-sans">
+
+    <!-- Header (iOS Glass Navbar) -->
+    <header class="ios-glass border-b border-gray-200 dark:border-gray-800 p-4 sticky top-0 z-50 transition-colors">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-iosBlue text-white p-2 rounded-xl shadow-sm">
+                    <i class="fas fa-building text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-bold tracking-tight" data-i18n="app_title">شركة المنابر للاستشارات الهندسية</h1>
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400" data-i18n="app_subtitle">ادارة العروض والتعاقدات لقسم التصميم</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 md:gap-4">
+                <button onclick="toggleLanguage()" class="p-2 w-10 h-10 flex justify-center items-center rounded-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 transition-colors font-bold text-sm" title="Change Language" id="langToggleBtn">
+                    EN
+                </button>
+                <button id="themeToggle" class="p-2 w-10 h-10 flex justify-center items-center rounded-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 transition-colors" title="Toggle Theme">
+                    <i class="fas fa-moon text-lg" id="themeIcon"></i>
+                </button>
+                <div class="hidden md:flex items-center gap-2 text-sm bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full font-medium">
+                    <i class="fas fa-user-circle text-gray-500"></i> <span data-i18n="user_role">مدير التصميم</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto mt-6 px-4 flex-grow mb-12">
+        
+        <!-- Tab Navigation (iOS Segmented Control Style) -->
+        <div class="flex justify-center mb-8">
+            <div class="bg-gray-200/80 dark:bg-gray-800/80 p-1 rounded-2xl flex w-full max-w-md shadow-inner backdrop-blur-sm">
+                <button onclick="switchTab('dashboardTab')" id="btn-dashboardTab" class="flex-1 py-2 text-sm font-semibold rounded-xl transition-all shadow-sm bg-white dark:bg-gray-600 text-gray-900 dark:text-white" data-i18n="tab_dashboard">
+                    لوحة القياس
+                </button>
+                <button onclick="switchTab('recordsTab')" id="btn-recordsTab" class="flex-1 py-2 text-sm font-semibold rounded-xl transition-all text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-i18n="tab_tracker">
+                    سجل العروض
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             TAB 1: DASHBOARD
+             ========================================== -->
+        <div id="dashboardTab" class="tab-content block">
+            <section class="mb-8 animate-fade-in">
+                <div class="flex justify-between items-end mb-4">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100" data-i18n="dash_title">نظرة عامة (Overview)</h2>
+                    <button onclick="window.print()" class="bg-iosBlue hover:bg-iosBlueDark text-white px-4 py-2 rounded-full text-sm font-semibold transition-colors shadow-sm flex items-center gap-2">
+                        <i class="fas fa-print"></i> <span data-i18n="print_btn">طباعة التقرير</span>
+                    </button>
+                </div>
+
+                <!-- KPIs Grid (iOS Cards) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-5 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-center border border-gray-100 dark:border-gray-800">
+                        <div class="flex items-center gap-2 mb-2 text-gray-500 dark:text-gray-400"><i class="fas fa-inbox text-gray-400"></i> <p class="text-xs font-semibold uppercase tracking-wider" data-i18n="kpi_total">العروض المستلمة</p></div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white" id="kpi-total">0</p>
+                    </div>
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-5 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-center border border-gray-100 dark:border-gray-800">
+                        <div class="flex items-center gap-2 mb-2 text-iosBlue dark:text-iosBlueDark"><i class="fas fa-paper-plane"></i> <p class="text-xs font-semibold uppercase tracking-wider" data-i18n="kpi_submitted">العروض المقدمة</p></div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white" id="kpi-submitted">0</p>
+                    </div>
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-5 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-center border border-gray-100 dark:border-gray-800">
+                        <div class="flex items-center gap-2 mb-2 text-red-500"><i class="fas fa-times-circle"></i> <p class="text-xs font-semibold uppercase tracking-wider" data-i18n="kpi_rejected">المرفوضة</p></div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white" id="kpi-rejected">0</p>
+                    </div>
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-5 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-center border border-gray-100 dark:border-gray-800">
+                        <div class="flex items-center gap-2 mb-2 text-green-500"><i class="fas fa-check-circle"></i> <p class="text-xs font-semibold uppercase tracking-wider" data-i18n="kpi_awarded">المعمدة (موقعة)</p></div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white" id="kpi-awarded">0</p>
+                    </div>
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-5 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-center border border-gray-100 dark:border-gray-800 relative overflow-hidden">
+                        <div class="absolute -end-4 -top-4 opacity-10"><i class="fas fa-trophy text-6xl text-yellow-500"></i></div>
+                        <div class="flex items-center gap-2 mb-2 text-yellow-500"><i class="fas fa-chart-line"></i> <p class="text-xs font-semibold uppercase tracking-wider" data-i18n="kpi_rate">نسبة التعميد</p></div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white" id="kpi-rate">0%</p>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-6 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-gray-800">
+                        <h3 class="text-lg font-bold mb-6 text-gray-900 dark:text-white" data-i18n="chart_source">توزيع العروض حسب المصدر</h3>
+                        <div class="relative h-64">
+                            <canvas id="sourceChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-iosLightCard dark:bg-iosDarkCard p-6 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-gray-800">
+                        <h3 class="text-lg font-bold mb-6 text-gray-900 dark:text-white" data-i18n="chart_status">حالة العروض النشطة</h3>
+                        <div class="relative h-64">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==========================================
+             TAB 2: MASTER TRACKER
+             ========================================== -->
+        <div id="recordsTab" class="tab-content hidden">
+            <section class="animate-fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white" data-i18n="table_title">سجل العروض التفصيلي</h2>
+                    <button onclick="openAddModal()" class="bg-iosBlue hover:bg-iosBlueDark text-white px-5 py-2.5 rounded-full shadow-md transition-all flex items-center gap-2 font-semibold text-sm">
+                        <i class="fas fa-plus"></i> <span data-i18n="btn_add_new">إضافة عرض جديد</span>
+                    </button>
+                </div>
+                
+                <div class="bg-iosLightCard dark:bg-iosDarkCard rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.06)] dark:shadow-none border border-gray-100 dark:border-gray-800 overflow-hidden">
+                    <div class="overflow-x-auto table-container p-1">
+                        <table class="w-full text-sm text-start whitespace-nowrap">
+                            <thead class="text-xs uppercase tracking-wider font-semibold">
+                                <!-- Category Headers -->
+                                <tr>
+                                    <th colspan="8" class="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 px-4 py-3 text-center border-b border-e dark:border-gray-800 border-gray-200"><i class="fas fa-inbox me-1"></i> <span data-i18n="cat_intake">مرحلة الاستقبال</span></th>
+                                    <th colspan="2" class="bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400 px-4 py-3 text-center border-b border-e dark:border-gray-800 border-gray-200"><i class="fas fa-balance-scale me-1"></i> <span data-i18n="cat_decision">مرحلة القرار</span></th>
+                                    <th colspan="5" class="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 px-4 py-3 text-center border-b border-e dark:border-gray-800 border-gray-200"><i class="fas fa-calculator me-1"></i> <span data-i18n="cat_technical">الدراسات الفنية</span></th>
+                                    <th colspan="1" class="bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 px-4 py-3 text-center border-b border-e dark:border-gray-800 border-gray-200"><i class="fas fa-comments-dollar me-1"></i> <span data-i18n="cat_negotiation">التفاوض</span></th>
+                                    <th colspan="7" class="bg-gray-100 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 px-4 py-3 text-center border-b border-gray-200 dark:border-gray-800"><i class="fas fa-file-signature me-1"></i> <span data-i18n="cat_contract">التعاقدات</span></th>
+                                </tr>
+                                <!-- Column Headers -->
+                                <tr class="bg-white dark:bg-iosDarkCard text-gray-500 dark:text-gray-400 border-b dark:border-gray-800">
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_id">رقم الطلب</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_project">اسم المشروع</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_client">العميل</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_source">المصدر</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_ref">المرجع</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_inquiry">آخر استفسار</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_deadline">تاريخ التقديم</th>
+                                    <th class="px-4 py-3 font-medium text-start border-e border-gray-200 dark:border-gray-800" data-i18n="col_date_received">تاريخ الاستلام</th>
+                                    
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_decision">القرار</th>
+                                    <th class="px-4 py-3 font-medium text-start border-e border-gray-200 dark:border-gray-800" data-i18n="col_reason">السبب</th>
+                                    
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_eng">المهندس</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_sup">المشرف</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_mgr">المدير</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_value">التقدير المالي</th>
+                                    <th class="px-4 py-3 font-medium text-start border-e border-gray-200 dark:border-gray-800" data-i18n="col_notes">ملاحظات</th>
+                                    
+                                    <th class="px-4 py-3 font-medium text-start border-e border-gray-200 dark:border-gray-800" data-i18n="col_status">حالة العرض</th>
+                                    
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_contract">حالة التعاقد</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_legal">ملاحظات قانونية</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_legal_author">المدخل (قانوني)</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_financial">ملاحظات مالية</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_fin_author">المدخل (مالي)</th>
+                                    <th class="px-4 py-3 font-medium text-start" data-i18n="col_other">ملاحظات أخرى</th>
+                                    <th class="px-4 py-3 font-medium text-center" data-i18n="col_actions">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-iosDarkCard text-gray-700 dark:text-gray-300">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal: Edit Proposal -->
+    <div id="editModal" class="fixed inset-0 bg-black/40 hidden z-[60] flex items-end md:items-center justify-center backdrop-blur-sm transition-opacity">
+        <div class="bg-iosLightCard dark:bg-iosDarkCard w-full md:w-5/6 lg:w-3/4 rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] modal-animate">
+            <div class="flex justify-between items-center p-5 border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-md">
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <div class="bg-orange-100 text-orange-500 w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-edit"></i></div>
+                    <span data-i18n="modal_edit_title">تعديل العرض</span>
+                    <span id="editProposalIdDisplay" class="text-sm bg-gray-100 dark:bg-gray-800 text-gray-500 px-2 py-1 rounded-lg font-mono ms-2"></span>
+                </h3>
+                <button onclick="closeEditModal()" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center justify-center transition-colors"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="overflow-y-auto p-6 custom-scrollbar">
+                <form id="editProposalForm" onsubmit="handleEditSubmit(event)" class="space-y-6">
+                    <input type="hidden" id="editProposalId">
+                    <!-- Dynamic form content rendered by JS for translations -->
+                    <div id="editFormContent"></div>
+                </form>
+            </div>
+            
+            <div class="p-5 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-black/20 flex justify-end gap-3">
+                <button type="button" onclick="closeEditModal()" class="px-6 py-2.5 bg-gray-200 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-full hover:bg-gray-300 dark:hover:bg-gray-700 transition-colors font-semibold" data-i18n="btn_cancel">إلغاء</button>
+                <button type="button" onclick="handleEditSubmit(event)" class="px-6 py-2.5 bg-iosBlue hover:bg-iosBlueDark text-white rounded-full transition-colors font-semibold shadow-md flex items-center gap-2">
+                    <i class="fas fa-check"></i> <span data-i18n="btn_save">حفظ التعديلات</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts: i18n, Data, Logic -->
+    <script>
+        // --- 1. Internationalization (i18n) Engine ---
+        let currentLang = 'ar';
+        
+        const dict = {
+            ar: {
+                app_title: "شركة المنابر للاستشارات الهندسية",
+                app_subtitle: "ادارة العروض والتعاقدات لقسم التصميم",
+                user_role: "مدير التصميم",
+                tab_dashboard: "لوحة القياس",
+                tab_tracker: "سجل العروض",
+                dash_title: "نظرة عامة (Overview)",
+                print_btn: "طباعة التقرير",
+                kpi_total: "العروض المستلمة",
+                kpi_submitted: "العروض المقدمة",
+                kpi_rejected: "المرفوضة",
+                kpi_awarded: "المعمدة (موقعة)",
+                kpi_rate: "نسبة التعميد",
+                chart_source: "توزيع العروض حسب المصدر",
+                chart_status: "حالة العروض النشطة",
+                table_title: "سجل العروض التفصيلي",
+                btn_add_new: "إضافة عرض جديد",
+                cat_intake: "مرحلة الاستقبال",
+                cat_decision: "مرحلة القرار",
+                cat_technical: "الدراسات الفنية",
+                cat_negotiation: "التفاوض",
+                cat_contract: "التعاقدات",
+                col_id: "رقم الطلب", col_project: "اسم المشروع", col_client: "العميل", col_source: "المصدر",
+                col_deadline: "تاريخ التقديم", col_date_received: "تاريخ الاستلام",
+                col_decision: "القرار", col_reason: "السبب",
+                col_eng: "المهندس", col_sup: "المشرف", col_mgr: "المدير", col_value: "التقدير المالي", col_notes: "ملاحظات",
+                col_status: "حالة العرض", col_contract: "حالة التعاقد", col_legal: "ملاحظات قانونية", col_legal_author: "المدخل (قانوني)", col_financial: "ملاحظات مالية", col_fin_author: "المدخل (مالي)", col_other: "ملاحظات أخرى", col_actions: "إجراءات",
+                modal_edit_title: "تعديل العرض",
+                btn_cancel: "إلغاء", btn_save: "حفظ التعديلات",
+                // Enums
+                src_etm: "منصة اعتماد", src_email: "إيميل", src_direct: "تواصل مباشر", src_sales: "المبيعات وتطوير الأعمال",
+                dec_review: "قيد المراجعة", dec_go: "Go - المضي قدماً", dec_nogo: "No Go - اعتذار",
+                stat_internal: "قيد الدراسة (داخلي)", stat_shared: "تمت المشاركة مع العميل", stat_rev: "مطلوب تعديل", stat_neg: "قيد التفاوض", stat_lost: "مرفوض", stat_none: "-",
+                con_none: "-", con_await: "بانتظار التعميد", con_draft: "صياغة العقد", con_legal: "مراجعة قانونية", con_signed: "تم التوقيع"
+            },
+            en: {
+                app_title: "Al Mnabr Engineering Consulting",
+                app_subtitle: "Design Dept. Bidding & Contracts",
+                user_role: "Design Director",
+                tab_dashboard: "Dashboard",
+                tab_tracker: "Records Tracker",
+                dash_title: "Overview",
+                print_btn: "Print Report",
+                kpi_total: "Total Received",
+                kpi_submitted: "Submitted",
+                kpi_rejected: "Rejected",
+                kpi_awarded: "Awarded (Signed)",
+                kpi_rate: "Win Rate",
+                chart_source: "Proposals by Source",
+                chart_status: "Active Proposals Status",
+                table_title: "Detailed Master Tracker",
+                btn_add_new: "Add New Proposal",
+                cat_intake: "Intake Phase",
+                cat_decision: "Decision Phase",
+                cat_technical: "Technical Studies",
+                cat_negotiation: "Negotiation",
+                cat_contract: "Contracting",
+                col_id: "Req ID", col_project: "Project Name", col_client: "Client", col_source: "Source",
+                col_deadline: "Deadline", col_date_received: "Received Date",
+                col_decision: "Decision", col_reason: "Reason",
+                col_eng: "Pricer Eng", col_sup: "Supervisor", col_mgr: "Director", col_value: "Financial Est.", col_notes: "Tech Notes",
+                col_status: "Proposal Status", col_contract: "Contract Status", col_legal: "Legal Notes", col_legal_author: "Input By (Legal)", col_financial: "Financial Notes", col_fin_author: "Input By (Fin)", col_other: "Other Notes", col_actions: "Actions",
+                modal_edit_title: "Edit Proposal",
+                btn_cancel: "Cancel", btn_save: "Save Changes",
+                // Enums
+                src_etm: "Etimad Portal", src_email: "Email", src_direct: "Direct Contact", src_sales: "Sales & BD",
+                dec_review: "Under Review", dec_go: "Go - Proceed", dec_nogo: "No Go - Decline",
+                stat_internal: "Internal Study", stat_shared: "Shared with Client", stat_rev: "Revision Required", stat_neg: "Under Negotiation", stat_lost: "Lost / Rejected", stat_none: "-",
+                con_none: "-", con_await: "Awaiting Award", con_draft: "Drafting", con_legal: "Legal Review", con_signed: "Signed"
+            }
+        };
+
+        function t(key) { return dict[currentLang][key] || key; }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('langToggleBtn').innerText = currentLang === 'ar' ? 'EN' : 'عربي';
+            
+            // Update all static text
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.innerText = t(el.getAttribute('data-i18n'));
+            });
+
+            // Re-render dynamic content
+            buildEditForm(); 
+            renderTable();
+            updateCharts();
+        }
+
+        // --- 2. Data Store ---
+        let proposalsData = [
+            { id: "REQ-001", project_ar: "مجمع تجاري", project_en: "Commercial Mall", client_ar: "شركة تطوير", client_en: "Tatweer Co.", source: "src_etm", ref: "ETM-00921", inquiryDate: "2023-11-01", deadlineDate: "2023-11-10", date: "2023-10-25", decision: "dec_go", reason_ar: "مطابق للاستراتيجية", reason_en: "Strategic Fit", eng: "Ahmed", sup: "Mahmoud", mgr: "Khalid", value: 150000, notes_ar: "يتطلب مراجعة كود البناء", notes_en: "Needs Building Code review", status: "stat_shared", contract: "con_await", legal_ar: "-", legal_en: "-" },
+            { id: "REQ-002", project_ar: "مخطط سكني", project_en: "Residential Masterplan", client_ar: "أمانة الرياض", client_en: "Riyadh Municipality", source: "src_direct", ref: "DIR-099", inquiryDate: "2023-10-25", deadlineDate: "2023-11-05", date: "2023-10-20", decision: "dec_go", reason_ar: "مطابق للاستراتيجية", reason_en: "Strategic Fit", eng: "Fahad", sup: "Mahmoud", mgr: "Khalid", value: 300000, notes_ar: "هندسة قيمة مطلوبة", notes_en: "VE Required", status: "stat_neg", contract: "con_draft", legal_ar: "مراجعة بند الدفعات", legal_en: "Review payment terms" },
+            { id: "REQ-003", project_ar: "مستشفى خاص", project_en: "Private Hospital", client_ar: "مستثمر", client_en: "Investor", source: "src_sales", ref: "SAL-102", inquiryDate: "2023-10-30", deadlineDate: "2023-11-15", date: "2023-10-28", decision: "dec_nogo", reason_ar: "لا توجد سعة للموارد", reason_en: "No resource capacity", eng: "-", sup: "-", mgr: "-", value: 0, notes_ar: "الفريق مشغول", notes_en: "Team is occupied", status: "stat_lost", contract: "con_none", legal_ar: "-", legal_en: "-" },
+            { id: "REQ-004", project_ar: "برج مكاتب", project_en: "Office Tower", client_ar: "شركة عقارية", client_en: "Real Estate Co.", source: "src_email", ref: "EML-554", inquiryDate: "2023-11-05", deadlineDate: "2023-11-20", date: "2023-10-29", decision: "dec_go", reason_ar: "مطابق للاستراتيجية", reason_en: "Strategic Fit", eng: "Ahmed", sup: "Yasser", mgr: "Khalid", value: 250000, notes_ar: "جاري الحساب الفني", notes_en: "Technical est. ongoing", status: "stat_internal", contract: "con_none", legal_ar: "-", legal_en: "-" },
+            { id: "REQ-005", project_ar: "فندق سياحي", project_en: "Boutique Hotel", client_ar: "صندوق الاستثمارات", client_en: "PIF", source: "src_direct", ref: "PIF-887", inquiryDate: "2023-09-20", deadlineDate: "2023-10-01", date: "2023-09-15", decision: "dec_go", reason_ar: "مشروع استراتيجي", reason_en: "Strategic Project", eng: "Khalid", sup: "Mahmoud", mgr: "Khalid", value: 850000, notes_ar: "تم التسليم", notes_en: "Submitted", status: "stat_shared", contract: "con_signed", legal_ar: "عقد قياسي معتمد", legal_en: "Standard approved contract" }
+        ];
+
+        // Format Currency
+        const formatCurrency = (amount) => new Intl.NumberFormat(currentLang === 'ar' ? 'ar-SA' : 'en-US').format(amount);
+
+        // --- 3. UI Logic (Tabs, Themes) ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "flex-1 py-2 text-sm font-semibold rounded-xl transition-all text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white tab-btn";
+            });
+
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.className = "flex-1 py-2 text-sm font-semibold rounded-xl transition-all shadow-sm bg-white dark:bg-gray-600 text-gray-900 dark:text-white tab-btn";
+        }
+
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            themeIcon.className = isDark ? 'fas fa-sun text-lg text-yellow-400' : 'fas fa-moon text-lg text-gray-600';
+            updateCharts();
+        }
+        themeToggleBtn.addEventListener('click', toggleTheme);
+
+        // --- 4. Render Table ---
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            proposalsData.forEach(row => {
+                const decisionClass = row.decision === 'dec_go' ? 'text-green-600 dark:text-green-400 font-bold' : (row.decision === 'dec_nogo' ? 'text-red-600 dark:text-red-400 font-bold' : 'text-orange-500 font-bold');
+                const valueClass = row.value > 0 ? 'font-mono font-bold text-gray-900 dark:text-white' : 'text-gray-400';
+                
+                let contractClass = 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300 px-2.5 py-1 rounded-lg text-xs font-medium';
+                if(row.contract === 'con_signed') contractClass = 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 px-2.5 py-1 rounded-lg text-xs font-bold border border-green-200 dark:border-green-800';
+                else if(row.contract === 'con_draft' || row.contract === 'con_legal') contractClass = 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400 px-2.5 py-1 rounded-lg text-xs font-medium border border-yellow-200 dark:border-yellow-800';
+                else if(row.contract !== 'con_none') contractClass = 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 px-2.5 py-1 rounded-lg text-xs font-medium border border-blue-200 dark:border-blue-800';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 font-semibold text-iosBlue dark:text-iosBlueDark">${row.id}</td>
+                    <td class="px-4 py-3 font-bold">${currentLang === 'ar' ? row.project_ar : row.project_en}</td>
+                    <td class="px-4 py-3">${currentLang === 'ar' ? row.client_ar : row.client_en}</td>
+                    <td class="px-4 py-3"><span class="text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-md text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">${t(row.source)}</span></td>
+                    <td class="px-4 py-3 text-xs font-mono text-gray-500 dark:text-gray-400">${row.ref}</td>
+                    <td class="px-4 py-3 text-orange-600 dark:text-orange-400 text-sm font-medium">${row.inquiryDate}</td>
+                    <td class="px-4 py-3 font-bold text-red-600 dark:text-red-400 text-sm">${row.deadlineDate}</td>
+                    <td class="px-4 py-3 border-e border-gray-100 dark:border-gray-800 text-sm text-gray-500">${row.date}</td>
+                    
+                    <td class="px-4 py-3 ${decisionClass}">${t(row.decision)}</td>
+                    <td class="px-4 py-3 border-e border-gray-100 dark:border-gray-800 text-xs text-gray-500 max-w-[150px] truncate" title="${currentLang==='ar'?row.reason_ar:row.reason_en}">${currentLang==='ar'?row.reason_ar:row.reason_en}</td>
+                    
+                    <td class="px-4 py-3 text-sm">${row.eng}</td>
+                    <td class="px-4 py-3 text-sm">${row.sup}</td>
+                    <td class="px-4 py-3 text-sm">${row.mgr}</td>
+                    <td class="px-4 py-3 text-start ${valueClass}" dir="ltr">${formatCurrency(row.value)}</td>
+                    <td class="px-4 py-3 border-e border-gray-100 dark:border-gray-800 text-xs text-gray-500 max-w-[150px] truncate" title="${currentLang==='ar'?row.notes_ar:row.notes_en}">${currentLang==='ar'?row.notes_ar:row.notes_en}</td>
+                    
+                    <td class="px-4 py-3 border-e border-gray-100 dark:border-gray-800 font-medium text-sm text-gray-700 dark:text-gray-200">${t(row.status)}</td>
+                    
+                    <td class="px-4 py-3"><span class="${contractClass}">${t(row.contract)}</span></td>
+                    <td class="px-4 py-3 text-xs text-gray-500 max-w-[100px] truncate" title="${currentLang==='ar'?row.legal_ar:row.legal_en}">${currentLang==='ar'?row.legal_ar:row.legal_en}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500 font-medium">${row.legalAuthor || '-'}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500 max-w-[100px] truncate" title="${currentLang==='ar'?(row.finNotes_ar||'-'):(row.finNotes_en||'-')}">${currentLang==='ar'?(row.finNotes_ar||'-'):(row.finNotes_en||'-')}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500 font-medium">${row.finAuthor || '-'}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500 max-w-[100px] truncate" title="${currentLang==='ar'?(row.otherNotes_ar||'-'):(row.otherNotes_en||'-')}">${currentLang==='ar'?(row.otherNotes_ar||'-'):(row.otherNotes_en||'-')}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="openEditModal('${row.id}')" class="text-iosBlue hover:bg-blue-50 dark:hover:bg-blue-900/30 p-2 rounded-full transition-colors" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 5. Logic: KPIs & Charts ---
+        function updateKPIs() {
+            const total = proposalsData.length;
+            const submitted = proposalsData.filter(p => p.status !== 'stat_internal' && p.status !== 'stat_none').length;
+            const rejected = proposalsData.filter(p => p.status === 'stat_lost' || p.decision === 'dec_nogo').length;
+            const awarded = proposalsData.filter(p => p.contract === 'con_signed').length;
+            const rate = submitted > 0 ? Math.round((awarded / submitted) * 100) : 0;
+
+            document.getElementById('kpi-total').innerText = total;
+            document.getElementById('kpi-submitted').innerText = submitted;
+            document.getElementById('kpi-rejected').innerText = rejected;
+            document.getElementById('kpi-awarded').innerText = awarded;
+            document.getElementById('kpi-rate').innerText = rate + '%';
+        }
+
+        let sourceChart, statusChart;
+        function updateCharts() {
+            const sources = {}; const statuses = {};
+            proposalsData.forEach(p => {
+                sources[t(p.source)] = (sources[t(p.source)] || 0) + 1;
+                if(p.status !== 'stat_none' && p.status !== 'stat_lost') {
+                    statuses[t(p.status)] = (statuses[t(p.status)] || 0) + 1;
+                }
+            });
+
+            const isDark = document.documentElement.classList.contains('dark');
+            Chart.defaults.color = isDark ? '#8E8E93' : '#8E8E93';
+            Chart.defaults.font.family = "'-apple-system', 'Segoe UI', sans-serif";
+            const gridColor = isDark ? '#2C2C2E' : '#E5E5EA';
+
+            if(sourceChart) sourceChart.destroy();
+            if(statusChart) statusChart.destroy();
+
+            sourceChart = new Chart(document.getElementById('sourceChart').getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: Object.keys(sources), datasets: [{ data: Object.values(sources), backgroundColor: ['#007AFF', '#34C759', '#FF9500', '#AF52DE'], borderWidth: 0, cutout: '75%' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: currentLang==='ar'?'left':'right' } } }
+            });
+
+            statusChart = new Chart(document.getElementById('statusChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: Object.keys(statuses), datasets: [{ data: Object.values(statuses), backgroundColor: '#007AFF', borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor }, border: {display: false} }, x: { grid: { display: false }, border: {display: false} } } }
+            });
+        }
+
+        // --- 6. Modal Engine (Dynamic Bilingual Form) ---
+        function buildEditForm() {
+            const content = document.getElementById('editFormContent');
+            const inputClass = "w-full px-3 py-2 bg-gray-50 dark:bg-[#2C2C2E] border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-iosBlue transition-shadow text-sm";
+            const labelClass = "block text-xs font-semibold mb-1 text-gray-500 dark:text-gray-400 uppercase tracking-wider";
+            const sectionClass = "bg-white dark:bg-iosDarkCard p-4 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm";
+
+            content.innerHTML = `
+                <div class="${sectionClass}">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div><label class="${labelClass}">${t('col_project')}</label><input type="text" id="editProject" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_client')}</label><input type="text" id="editClient" class="${inputClass}"></div>
+                        <div>
+                            <label class="${labelClass}">${t('col_source')}</label>
+                            <select id="editSource" class="${inputClass}">
+                                <option value="src_etm">${t('src_etm')}</option><option value="src_email">${t('src_email')}</option>
+                                <option value="src_direct">${t('src_direct')}</option><option value="src_sales">${t('src_sales')}</option>
+                            </select>
+                        </div>
+                        <div><label class="${labelClass}">${t('col_ref')}</label><input type="text" id="editReference" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_inquiry')}</label><input type="date" id="editInquiryDate" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_deadline')}</label><input type="date" id="editDeadlineDate" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_date_received')}</label><input type="date" id="editDate" class="${inputClass}"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="${sectionClass}">
+                        <div class="space-y-3">
+                            <div>
+                                <label class="${labelClass}">${t('col_decision')}</label>
+                                <select id="editDecision" class="${inputClass}">
+                                    <option value="dec_review">${t('dec_review')}</option><option value="dec_go">${t('dec_go')}</option><option value="dec_nogo">${t('dec_nogo')}</option>
+                                </select>
+                            </div>
+                            <div><label class="${labelClass}">${t('col_reason')}</label><input type="text" id="editReason" class="${inputClass}"></div>
+                        </div>
+                    </div>
+                    <div class="${sectionClass}">
+                        <div class="grid grid-cols-1 gap-3">
+                            <div><label class="${labelClass}">${t('col_eng')}</label><input type="text" id="editEng" class="${inputClass}"></div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><label class="${labelClass}">${t('col_sup')}</label><input type="text" id="editSup" class="${inputClass}"></div>
+                                <div><label class="${labelClass}">${t('col_mgr')}</label><input type="text" id="editMgr" class="${inputClass}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="${sectionClass}">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div><label class="${labelClass}">${t('col_value')} (SAR)</label><input type="number" id="editValue" min="0" class="${inputClass} font-mono" dir="ltr"></div>
+                        <div>
+                            <label class="${labelClass}">${t('col_status')}</label>
+                            <select id="editStatus" class="${inputClass}">
+                                <option value="stat_internal">${t('stat_internal')}</option><option value="stat_shared">${t('stat_shared')}</option>
+                                <option value="stat_rev">${t('stat_rev')}</option><option value="stat_neg">${t('stat_neg')}</option>
+                                <option value="stat_lost">${t('stat_lost')}</option><option value="stat_none">${t('stat_none')}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="${labelClass}">${t('col_contract')}</label>
+                            <select id="editContract" class="${inputClass}">
+                                <option value="con_none">${t('con_none')}</option><option value="con_await">${t('con_await')}</option>
+                                <option value="con_draft">${t('con_draft')}</option><option value="con_legal">${t('con_legal')}</option>
+                                <option value="con_signed">${t('con_signed')}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div><label class="${labelClass}">${t('col_notes')}</label><input type="text" id="editNotes" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_other')}</label><input type="text" id="editOtherNotes" class="${inputClass}"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div><label class="${labelClass}">${t('col_legal')}</label><input type="text" id="editLegal" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_legal_author')}</label><input type="text" id="editLegalAuthor" class="${inputClass}" placeholder="اسم مسؤول المراجعة القانونية"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label class="${labelClass}">${t('col_financial')}</label><input type="text" id="editFinNotes" class="${inputClass}"></div>
+                        <div><label class="${labelClass}">${t('col_fin_author')}</label><input type="text" id="editFinAuthor" class="${inputClass}" placeholder="اسم مسؤول المراجعة المالية"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openAddModal() {
+            document.getElementById('editProposalIdDisplay').innerText = t('btn_add_new');
+            document.getElementById('editProposalId').value = "NEW";
+            // Clear form
+            ['editProject', 'editClient', 'editReference', 'editReason', 'editEng', 'editSup', 'editMgr', 'editNotes', 'editLegal', 'editLegalAuthor', 'editFinNotes', 'editFinAuthor', 'editOtherNotes'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('editValue').value = 0;
+            const today = new Date().toISOString().split('T')[0];
+            ['editInquiryDate', 'editDeadlineDate', 'editDate'].forEach(id => document.getElementById(id).value = today);
+            
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const p = proposalsData.find(x => x.id === id);
+            if(!p) return;
+            document.getElementById('editProposalId').value = p.id;
+            document.getElementById('editProposalIdDisplay').innerText = p.id;
+            
+            document.getElementById('editProject').value = currentLang === 'ar' ? p.project_ar : p.project_en;
+            document.getElementById('editClient').value = currentLang === 'ar' ? p.client_ar : p.client_en;
+            document.getElementById('editSource').value = p.source;
+            document.getElementById('editReference').value = p.ref !== '-' ? p.ref : '';
+            document.getElementById('editInquiryDate').value = p.inquiryDate;
+            document.getElementById('editDeadlineDate').value = p.deadlineDate;
+            document.getElementById('editDate').value = p.date;
+            
+            document.getElementById('editDecision').value = p.decision;
+            document.getElementById('editReason').value = currentLang === 'ar' ? p.reason_ar : p.reason_en;
+            document.getElementById('editEng').value = p.eng !== '-' ? p.eng : '';
+            document.getElementById('editSup').value = p.sup !== '-' ? p.sup : '';
+            document.getElementById('editMgr').value = p.mgr !== '-' ? p.mgr : '';
+            
+            document.getElementById('editValue').value = p.value;
+            document.getElementById('editStatus').value = p.status;
+            document.getElementById('editContract').value = p.contract;
+            
+            document.getElementById('editNotes').value = currentLang === 'ar' ? p.notes_ar : p.notes_en;
+            document.getElementById('editOtherNotes').value = currentLang === 'ar' ? (p.otherNotes_ar || '') : (p.otherNotes_en || '');
+            
+            document.getElementById('editLegal').value = currentLang === 'ar' ? p.legal_ar : p.legal_en;
+            document.getElementById('editLegalAuthor').value = p.legalAuthor !== '-' ? (p.legalAuthor || '') : '';
+            
+            document.getElementById('editFinNotes').value = currentLang === 'ar' ? (p.finNotes_ar || '') : (p.finNotes_en || '');
+            document.getElementById('editFinAuthor').value = p.finAuthor !== '-' ? (p.finAuthor || '') : '';
+
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+        function handleEditSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('editProposalId').value;
+            
+            let p = proposalsData.find(x => x.id === id);
+            if (!p) {
+                // Add new
+                const newId = `REQ-${(proposalsData.length + 1).toString().padStart(3, '0')}`;
+                p = { id: newId };
+                proposalsData.unshift(p);
+            }
+
+            // Map inputs back to object. If bilingual text, map to the active language property (simplification for demo)
+            if(currentLang === 'ar') {
+                p.project_ar = document.getElementById('editProject').value || '-';
+                p.client_ar = document.getElementById('editClient').value || '-';
+                p.reason_ar = document.getElementById('editReason').value || '-';
+                p.notes_ar = document.getElementById('editNotes').value || '-';
+                p.otherNotes_ar = document.getElementById('editOtherNotes').value || '-';
+                p.legal_ar = document.getElementById('editLegal').value || '-';
+                p.finNotes_ar = document.getElementById('editFinNotes').value || '-';
+                // keep en as fallback
+                p.project_en = p.project_en || p.project_ar; p.client_en = p.client_en || p.client_ar;
+                p.otherNotes_en = p.otherNotes_en || p.otherNotes_ar;
+                p.finNotes_en = p.finNotes_en || p.finNotes_ar;
+            } else {
+                p.project_en = document.getElementById('editProject').value || '-';
+                p.client_en = document.getElementById('editClient').value || '-';
+                p.reason_en = document.getElementById('editReason').value || '-';
+                p.notes_en = document.getElementById('editNotes').value || '-';
+                p.otherNotes_en = document.getElementById('editOtherNotes').value || '-';
+                p.legal_en = document.getElementById('editLegal').value || '-';
+                p.finNotes_en = document.getElementById('editFinNotes').value || '-';
+                // keep ar as fallback
+                p.project_ar = p.project_ar || p.project_en; p.client_ar = p.client_ar || p.client_en;
+                p.otherNotes_ar = p.otherNotes_ar || p.otherNotes_en;
+                p.finNotes_ar = p.finNotes_ar || p.finNotes_en;
+            }
+
+            p.legalAuthor = document.getElementById('editLegalAuthor').value || '-';
+            p.finAuthor = document.getElementById('editFinAuthor').value || '-';
+
+            p.source = document.getElementById('editSource').value;
+            p.ref = document.getElementById('editReference').value || '-';
+            p.inquiryDate = document.getElementById('editInquiryDate').value;
+            p.deadlineDate = document.getElementById('editDeadlineDate').value;
+            p.date = document.getElementById('editDate').value;
+            p.decision = document.getElementById('editDecision').value;
+            p.eng = document.getElementById('editEng').value || '-';
+            p.sup = document.getElementById('editSup').value || '-';
+            p.mgr = document.getElementById('editMgr').value || '-';
+            p.value = parseFloat(document.getElementById('editValue').value) || 0;
+            p.status = document.getElementById('editStatus').value;
+            p.contract = document.getElementById('editContract').value;
+
+            closeEditModal();
+            renderTable(); updateKPIs(); updateCharts();
+        }
+
+        // --- Init ---
+        window.onload = () => {
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.innerText = t(el.getAttribute('data-i18n')); });
+            buildEditForm();
+            renderTable(); updateKPIs(); updateCharts();
+        };
+    </script>
+</body>
+</html>
